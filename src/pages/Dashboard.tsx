@@ -1,52 +1,18 @@
 import { useState, useEffect } from 'react';
 import { Plus } from 'lucide-react';
-import { getHabits } from '@/services/api';
+import { getHabits, toggleHabitCompletion } from '@/services/api';
 import { Habit } from '@/types';
 import HabitCard from '@/components/habits/HabitCard';
+import Modal from '@/components/ui/Modal';
+import AddHabitForm from '@/components/habits/AddHabitForm';
 
 export default function Dashboard() {
     const [habits, setHabits] = useState<Habit[]>([]);
     const [loading, setLoading] = useState(true);
+    const [isModalOpen, setIsModalOpen] = useState(false);
 
-    // Datos de prueba para diseño
-    const habitsDePrueba = [
-        {
-            _id: '1',
-            name: 'Hacer ejercicio',
-            emoji: '💪',
-            category: 'Salud',
-            color: '#10b981',
-            frequency: 'daily' as const,
-            customDays: [],
-            createdAt: new Date().toISOString(),
-            updatedAt: new Date().toISOString()
-        },
-        {
-            _id: '2',
-            name: 'Leer 30 minutos',
-            emoji: '📚',
-            category: 'Aprendizaje',
-            color: '#f59e0b',
-            frequency: 'daily' as const,
-            customDays: [],
-            createdAt: new Date().toISOString(),
-            updatedAt: new Date().toISOString()
-        },
-        {
-            _id: '3',
-            name: 'Tomar agua',
-            emoji: '💧',
-            category: 'Salud',
-            color: '#3b82f6',
-            frequency: 'daily' as const,
-            customDays: [],
-            createdAt: new Date().toISOString(),
-            updatedAt: new Date().toISOString()
-        }
-    ];
-
-    // Estado para tracking de completados
-    const [completedHabits, setCompletedHabits] = useState<Set<string>>(new Set(['1', '3']));
+    // Estado para tracking de completados (esto idealmente vendría del backend también)
+    const [completedHabits, setCompletedHabits] = useState<Set<string>>(new Set());
 
     useEffect(() => {
         loadHabits();
@@ -63,7 +29,8 @@ export default function Dashboard() {
         }
     };
 
-    const toggleHabit = (habitId: string) => {
+    const handleToggleHabit = async (habitId: string) => {
+        // Optimistic update
         setCompletedHabits(prev => {
             const newSet = new Set(prev);
             if (newSet.has(habitId)) {
@@ -73,6 +40,14 @@ export default function Dashboard() {
             }
             return newSet;
         });
+
+        // Call API (aunque por ahora solo simulamos)
+        // await toggleHabitCompletion(habitId, new Date().toISOString());
+    };
+
+    const handleHabitCreated = () => {
+        setIsModalOpen(false);
+        loadHabits(); // Recargar la lista para ver el nuevo hábito
     };
 
     return (
@@ -93,23 +68,62 @@ export default function Dashboard() {
             </div>
 
             {/* Habits List */}
-            <div className="space-y-4">
-                {habitsDePrueba.map((habit, index) => (
-                    <HabitCard
-                        key={habit._id}
-                        habit={habit}
-                        streak={index === 0 ? 12 : index === 1 ? 5 : 3}
-                        completedToday={completedHabits.has(habit._id)}
-                        onToggle={() => toggleHabit(habit._id)}
-                    />
-                ))}
-            </div>
+            {loading ? (
+                <div className="text-center py-12">
+                    <p className="text-gray-500">Cargando hábitos...</p>
+                </div>
+            ) : habits.length === 0 ? (
+                <div className="text-center py-12 bg-white rounded-2xl p-8 shadow-sm border border-gray-100">
+                    <div className="text-6xl mb-4">🌱</div>
+                    <h3 className="text-xl font-semibold text-gray-900 mb-2">
+                        Empieza tu aventura
+                    </h3>
+                    <p className="text-gray-500 mb-6 max-w-md mx-auto">
+                        Los pequeños cambios hacen grandes diferencias. Crea tu primer hábito hoy.
+                    </p>
+                    <button
+                        onClick={() => setIsModalOpen(true)}
+                        className="bg-blue-600 text-white px-6 py-3 rounded-xl font-semibold hover:bg-blue-700 transition-colors"
+                    >
+                        Crear Primer Hábito
+                    </button>
+                </div>
+            ) : (
+                <div className="space-y-4">
+                    {habits.map((habit) => (
+                        <HabitCard
+                            key={habit._id}
+                            habit={habit}
+                            streak={0} // Por ahora 0, luego lo conectaremos
+                            completedToday={completedHabits.has(habit._id)}
+                            onToggle={() => handleToggleHabit(habit._id)}
+                        />
+                    ))}
+                </div>
+            )}
 
-            {/* Add Habit Button */}
-            <button className="mt-6 w-full bg-gradient-to-r from-purple-500 to-blue-500 text-white py-4 rounded-xl font-semibold hover:opacity-90 transition-opacity flex items-center justify-center gap-2">
-                <Plus size={24} />
-                Agregar Nuevo Hábito
-            </button>
+            {/* Floating Action Button (solo si hay hábitos) */}
+            {habits.length > 0 && (
+                <button
+                    onClick={() => setIsModalOpen(true)}
+                    className="mt-6 w-full bg-gradient-to-r from-purple-500 to-blue-500 text-white py-4 rounded-xl font-semibold hover:opacity-90 transition-opacity flex items-center justify-center gap-2 shadow-lg shadow-blue-200"
+                >
+                    <Plus size={24} />
+                    Agregar Nuevo Hábito
+                </button>
+            )}
+
+            {/* Modal de Creación */}
+            <Modal
+                isOpen={isModalOpen}
+                onClose={() => setIsModalOpen(false)}
+                title="Nuevo Hábito"
+            >
+                <AddHabitForm
+                    onSuccess={handleHabitCreated}
+                    onCancel={() => setIsModalOpen(false)}
+                />
+            </Modal>
         </div>
     );
 }
