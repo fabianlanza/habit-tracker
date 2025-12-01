@@ -29,8 +29,9 @@ export default function Dashboard() {
         }
     };
 
-    const handleToggleHabit = async (habitId: string) => {
+    const handleToggleHabit = async (habitId: string, today: string) => {
         // Optimistic update
+        //Le Decimos a react, "Haz el cambio ya"
         setCompletedHabits(prev => {
             const newSet = new Set(prev);
             if (newSet.has(habitId)) {
@@ -41,8 +42,15 @@ export default function Dashboard() {
             return newSet;
         });
 
-        // Call API (aunque por ahora solo simulamos)
-        // await toggleHabitCompletion(habitId, new Date().toISOString());
+
+        try {
+            //enviamos el dato al backend
+            await toggleHabitCompletion(habitId, today);
+        } catch (error) {
+            console.error('Error toggling habit completion:', error);
+        }
+
+
     };
 
     const handleHabitCreated = () => {
@@ -96,7 +104,7 @@ export default function Dashboard() {
                             habit={habit}
                             streak={0} // Por ahora 0, luego lo conectaremos
                             completedToday={completedHabits.has(habit._id)}
-                            onToggle={() => handleToggleHabit(habit._id)}
+                            onToggle={() => handleToggleHabit(habit._id, new Date().toISOString())}
                         />
                     ))}
                 </div>

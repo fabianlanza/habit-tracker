@@ -32,6 +32,39 @@ router.post('/', async (req, res) => {
     }
 });
 
+// POST /api/habits/:id/toggle - Marcar/Desmarcar hábito
+router.post('/:id/toggle', async (req, res) => {
+    const habitId = req.params.id;
+    // Usamos solo la fecha YYYY-MM-DD para evitar problemas de hora
+    const today = new Date().toISOString().split('T')[0];
+    try {
+        const habit = await Habit.findById(habitId);
+        if (!habit) return res.status(404).json({ message: 'Hábito no encontrado' });
+
+        const existingCompletion = await Completion.findOne({
+            habitId: habitId,
+            date: today
+        })
+
+        if (existingCompletion) {
+            // CASO A: Ya estaba marcado -> Lo borramos (Desmarcar) 🗑️
+            await existingCompletion.deleteOne();
+            res.json({ message: 'Hábito desmarcado', completed: false });
+        } else {
+            // CASO B: No estaba marcado -> Lo creamos (Marcar) ✅
+            await Completion.create({
+                habitId: habitId,
+                date: today,
+                completed: true
+            });
+            res.json({ message: 'Hábito marcado', completed: true });
+        }
+
+    } catch (error) {
+        res.status(500).json({ message: error.message });
+    }
+})
+
 // DELETE /api/habits/:id - Eliminar un hábito
 router.delete('/:id', async (req, res) => {
     try {
