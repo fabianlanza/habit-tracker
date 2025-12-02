@@ -2,7 +2,9 @@ const API_URL = 'http://localhost:3001/api';
 
 // Hábitos
 export const getHabits = async () => {
-    const response = await fetch(`${API_URL}/habits`);
+    // Enviamos la fecha local para que el backend sepa qué día es para nosotros
+    const today = new Date().toISOString().split('T')[0];
+    const response = await fetch(`${API_URL}/habits?date=${today}`);
     return response.json();
 };
 

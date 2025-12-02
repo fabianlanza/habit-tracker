@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { Plus } from 'lucide-react';
-import { getHabits, toggleHabitCompletion } from '@/services/api';
+import { getHabits, toggleHabitCompletion, deleteHabit } from '@/services/api';
 import { Habit } from '@/types';
 import HabitCard from '@/components/habits/HabitCard';
 import Modal from '@/components/ui/Modal';
@@ -49,9 +49,17 @@ export default function Dashboard() {
         } catch (error) {
             console.error('Error toggling habit completion:', error);
         }
-
-
     };
+
+
+    const handleDeleteHabit = async (habitId: string) => {
+        try {
+            await deleteHabit(habitId);
+            loadHabits();
+        } catch (error) {
+            console.error('Error deleting habit:', error);
+        }
+    }
 
     const handleHabitCreated = () => {
         setIsModalOpen(false);
@@ -105,6 +113,7 @@ export default function Dashboard() {
                             streak={0} // Por ahora 0, luego lo conectaremos
                             completedToday={completedHabits.has(habit._id)}
                             onToggle={() => handleToggleHabit(habit._id, new Date().toISOString())}
+                            onDelete={() => handleDeleteHabit(habit._id)}
                         />
                     ))}
                 </div>

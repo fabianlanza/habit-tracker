@@ -1,5 +1,5 @@
 import { motion } from 'motion/react';
-import { Check } from 'lucide-react';
+import { Check, Trash2 } from 'lucide-react';
 import confetti from 'canvas-confetti';
 
 interface HabitCardProps {
@@ -13,13 +13,15 @@ interface HabitCardProps {
     streak?: number;
     completedToday?: boolean;
     onToggle?: () => void;
+    onDelete?: () => void;
 }
 
 export default function HabitCard({
     habit,
     streak = 0,
     completedToday = false,
-    onToggle
+    onToggle,
+    onDelete
 }: HabitCardProps) {
 
     const handleToggle = () => {
@@ -103,6 +105,18 @@ export default function HabitCard({
                         </motion.div>
                     )}
                 </motion.button>
+
+                {/* Right side - Delete button */}
+                <button
+                    onClick={(e) => {
+                        e.stopPropagation(); // Para que no marque el hábito al borrar
+                        onDelete?.();
+                    }}
+                    className="ml-4 p-2 text-gray-400 hover:text-red-500 transition-colors rounded-full hover:bg-red-50"
+                    title="Eliminar hábito"
+                >
+                    <Trash2 size={20} />
+                </button>
             </div>
         </motion.div>
     );
